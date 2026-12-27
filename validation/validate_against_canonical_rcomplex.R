@@ -10,10 +10,7 @@
 # -> Max.p < 0.05). It is run on the same validation subset that validate_complex.py
 # writes, and its co-expressolog calls + raw p-values are compared to Python.
 #
-# Result (1500-gene cold-needle subset, seed 42): canonical = python = 28
-# co-expressologs, Jaccard = 1.000, only-canonical = 0, only-python = 0; raw
-# per-pair p-values agree to max abs diff 1.0e-15. The Python reimplementation
-# therefore reproduces the canonical published ComPlEx exactly.
+# The results are given in VALIDATION_NOTE.md.
 #
 # Usage: run validate_complex.py first (writes the subset to its OUT_DIR), set V
 # below to that directory, then: Rscript validate_against_canonical_rcomplex.R

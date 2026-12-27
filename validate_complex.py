@@ -122,6 +122,10 @@ s1_full = load_expr(S1_EXPR_FILE)
 s2_full = load_expr(S2_EXPR_FILE)
 
 og = pd.read_csv(ORTHO_FILE, sep="\t")
+# "No orthogroup" is the placeholder for genes without an orthogroup, not an orthogroup: drop it at load, before the
+# subset is drawn, exactly as complex_py.py does for the real networks (otherwise every sampled spruce gene without an
+# orthogroup pairs with every sampled pine gene without one).
+og = og[~og["Ortholog_Group"].isin(["No orthogroup", "No_orthogroup", ""]) & og["Ortholog_Group"].notna()]
 og["species"] = og["species"].replace({S1_SPECIES: "s1", S2_SPECIES: "s2"})
 p1 = og[og["species"] == "s1"][["gene", "Ortholog_Group"]].rename(columns={"gene": "S1"})
 p2 = og[og["species"] == "s2"][["gene", "Ortholog_Group"]].rename(columns={"gene": "S2"})
@@ -364,20 +368,18 @@ if r_out.exists():
                      df_r.loc[df_r.max_fdr < 0.05, "Species2"]))
     print(f"  FDR<0.05: py={len(sig_py)}  r={len(sig_r)}  "
           f"intersection={len(sig_py & sig_r)}")
-    print(f"  Note: R may report fewer significant pairs due to a larger BH")
-    print(f"  denominator — see README for explanation.")
+    both = merged_r[merged_r._merge == "both"]
+    dp = max((both.p1_raw_py - both.p1_raw_r).abs().max(), (both.p2_raw_py - both.p2_raw_r).abs().max())
+    print(f"  Raw p-values: maximum absolute difference {dp:.1e}")
 else:
     print(f"\nR output not found at {r_out}.")
     print("Run validate_complex.R first (it reads the subset files saved above).")
 
-# ── Centrality (degree) comparison: Python vs R definition ────────────────────
-# The two implementations define the centrality threshold differently (Python: the
-# top-1% MR value of the upper triangle; R ComPlEx: the value of the unsorted rank
-# matrix at flat index round(0.01*length)). They are therefore not expected to be
-# identical; this check reports their Spearman correlation, which confirms they are
-# strongly monotonically related — the property that justifies using Degree only as a
-# relative covariate (e.g. the pN/pS degree/expression confound control).
-print("\n=== Per-gene centrality (Degree): Python vs R definition ===")
+# ── Centrality (degree) comparison: Python vs R ────────────────────
+# Both use the canonical rcomplex pattern: the sorted top-1% value of the mutual-rank
+# upper triangle. Degree is used only as a relative covariate (for example in the pN/pS
+# degree/expression control).
+print("\n=== Per-gene centrality (Degree): Python vs R ===")
 for sp, deg_py, genes in [("s1", deg1_py, s1.index), ("s2", deg2_py, s2.index)]:
     rfile = out / f"r_centrality_{sp}.tsv"
     if not rfile.exists():

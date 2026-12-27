@@ -38,15 +38,15 @@ satisfied for essentially all pairs; this mode therefore mainly shrinks the FDR
 denominator and is slightly less conservative.
 
 Neither setting changes which pairs can be *called* co-expressologs: a call requires
-`Max.p < 0.05`, which already implies overlap of at least two in one direction
+`Max.p < 0.05`, which already implies overlap of at least two in both directions
 (overlap of at most one yields p = 1). The choice affects only the FDR denominator.
 
-On a 1,500-gene validation subset the `x > 1` sensitivity mode enters 6,549 pairs
-into BH against 7,130 under the default R behaviour (the 581 extra pairs all have
-x = 1 in both directions and p = 1.0); the 28 pairs significant under R are a strict
-subset of the 43 significant under that mode, the 15 additional pairs having
-BH-adjusted p between 0.046 and 0.054. At full scale the practical effect is
-negligible and both approaches are statistically valid.
+Running `complex_py.py` end to end on the 1,500-gene cold-needle validation subset (seed 123;
+the CLI keeps only genes with an orthologue as network nodes, so its counts differ from the
+validation harness described under "Validation against R"), the `--min-overlap 2 --overlap-mode or` sensitivity mode enters 426
+pairs into BH against 595 under the default R behaviour; the 157 pairs significant under the default are a strict subset of the 181
+significant under that mode, the 24 additional pairs having BH-adjusted p between 0.036 and
+0.049. Both approaches are statistically valid; the manuscript uses the default.
 
 ### Network centrality (Degree)
 
@@ -105,7 +105,7 @@ python3 complex_py.py \
 ```
 
 `--min-overlap` and `--overlap-mode` set the FDR pool; the defaults
-(`1` and `and`) reproduce the published R behaviour (see "Differences" below).
+(`1` and `and`) reproduce the published R behaviour (see "Differences" above).
 
 **Expression files**: tab-separated, first column = gene ID (row index),
 remaining columns = VST or normalised count values.
@@ -132,16 +132,17 @@ published `rcomplex` — lives in [`validation/`](validation/); see
 [`validation/VALIDATION_NOTE.md`](validation/VALIDATION_NOTE.md) for the write-up
 and `validation/README.md` for how to reproduce it.
 
-On a 5,000-gene-per-species cold-needle subset (seed 42; 92,537 ortholog pairs with
-non-zero two-directional overlap), three implementations — this Python port
-(`complex_py.py`, default `--min-overlap 1 --overlap-mode and`), an in-house R
-transcription (`validation/validate_complex.R`), and the canonical published
-`rcomplex` run verbatim (`validation/validate_against_canonical_rcomplex.R`) —
-called an identical set of 11,254 co-expressologs (Jaccard = 1.000). Raw
-hypergeometric p-values agreed to machine precision against the R transcription
-(maximum absolute difference 2.1 × 10⁻¹⁵), and per-gene degree centrality was
-identical (Spearman ρ = 1.000 in both species). Independent 1,500-gene cold-needle
-and drought-root subsets (seed 123) gave the same agreement.
+On a 5,000-gene-per-species cold-needle subset (seed 42; 12,725 ortholog pairs among the
+sampled genes, of which 12,386 have non-zero two-directional overlap), four implementations —
+this Python port (`complex_py.py`, default `--min-overlap 1 --overlap-mode and`), the
+float64 explicit-loop Python reference, an in-house R transcription
+(`validate_complex.R`), and the canonical published `rcomplex` run verbatim
+(`validation/validate_against_canonical_rcomplex.R`) — called an identical set of 4,892
+co-expressologs (Jaccard = 1.000). Raw hypergeometric p-values agreed to machine precision
+against the R transcription (maximum absolute difference 1.8 × 10⁻¹⁵ over all 12,386 pairs),
+and per-gene degree centrality was identical (5,000 of 5,000 genes in both species;
+Spearman ρ = 1.000). Independent 1,500-gene cold-needle and drought-root subsets (seed 123)
+gave identical calls and degrees in Python and R (163 and 19 co-expressologs).
 
 A lighter top-level quick-check (`validate_complex.py` + `validate_complex.R`,
 recorded in `VALIDATION_RESULT.md`) reproduces the same conclusion on a 1,500-gene

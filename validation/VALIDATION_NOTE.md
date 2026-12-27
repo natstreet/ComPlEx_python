@@ -12,8 +12,8 @@ verbatim (`validate_against_canonical_rcomplex.R`).
 
 A subset of 5,000 genes per species (seed 42) was drawn from the Norway spruce
 (SCN) and Scots pine (PCN) cold-needle expression matrices; the cross-species
-ortholog pairs among them with non-zero neighbourhood overlap in both directions
-(92,537 pairs) formed the validation set. All implementations used the published
+ortholog pairs among them (12,725; genes without an orthogroup excluded) with non-zero
+neighbourhood overlap in both directions (12,386 pairs) formed the validation set. All implementations used the published
 settings: Pearson correlation, Mutual-Rank normalisation (MR = sqrt(rank_i(j) x
 rank_j(i))), a 3% network-density threshold, a two-directional hypergeometric
 test of neighbourhood overlap, retention of pairs with overlap > 0 in both
@@ -24,15 +24,18 @@ threshold. In `complex_py.py` this is the R-faithful default (`--min-overlap 1
 **Reproduce the exact subset and result** (from the repository root, with the
 spruce-pine deposit checked out beside this repo):
 
-    N_GENES=5000 SEED=42 \
+    export N_GENES=5000 SEED=42 \
     S1_EXPR=<deposit>/data/expression/SCN_expression.txt \
     S2_EXPR=<deposit>/data/expression/PCN_expression.txt \
-    ORTHO_FILE=<deposit>/doc/genes_ortholog_categories.tsv \
+    ORTHO_FILE=<deposit>/doc/genes_ortholog_categories.tsv
     python3 validate_complex.py            # writes complex_validation_output/
 
-    Rscript validation/validate_complex.R                 # in-house R transcription
+    Rscript validate_complex.R             # in-house R transcription, calls and degrees
+    python3 validate_complex.py            # again: compares Python with R
     VALIDATION_DIR=complex_validation_output \
       Rscript validation/canonical_run.R                  # canonical published rcomplex
+    VALIDATION_DIR=complex_validation_output \
+      Rscript validation/validate_against_canonical_rcomplex.R   # canonical against Python
 
 `PCN_expression.txt` is not included in the deposit archive: it is written, with the
 other per-tissue expression matrices, by `src/ComPlEx/ComPlExDataPrep.R` in the
@@ -46,22 +49,22 @@ co-expressolog calls and per-implementation counts are committed as
 
 ## Result
 
-All implementations called an identical set of co-expressologs on the 92,537-pair
+All implementations called an identical set of co-expressologs on the 12,386-pair
 validation set:
 
 | implementation | co-expressologs (Max FDR < 0.05) |
 |---|---|
-| Python port (`complex_py.py`, R-faithful, float32) | 11,254 |
-| Python reference (explicit-loop, float64) | 11,254 |
-| in-house R transcription (`validate_complex.R`) | 11,254 |
-| canonical published `rcomplex` (`canonical_run.R`) | 11,254 |
-| **shared (all four)** | **11,254 (Jaccard = 1.000, 0 discordant)** |
+| Python port (`complex_py.py`, R-faithful, float32) | 4,892 |
+| Python reference (explicit-loop, float64) | 4,892 |
+| in-house R transcription (`validate_complex.R`) | 4,892 |
+| canonical published `rcomplex` (`canonical_run.R`) | 4,892 |
+| **shared (all four)** | **4,892 (Jaccard = 1.000, 0 discordant)** |
 
-Raw hypergeometric p-values agreed to machine precision on 92,534 of the 92,537
-pairs; the remaining 3 pairs differed by at most 1.2 x 10^-2, are all far from
-significance (Max FDR >= 0.82), and reflect a single borderline edge retained
-versus dropped at the 3% density cutoff (a deterministic float32/float64 tie-break
-during network construction). No pair's significance call is affected.
+Raw hypergeometric p-values agreed to machine precision on all 12,386 pairs (maximum
+absolute difference 1.8 x 10^-15 between the Python port and the in-house R; the float32
+and float64 Python paths were identical; Max FDR differed from canonical `rcomplex` by at
+most 2.1 x 10^-15). Per-gene network degree (top 1% of mutual-rank edges) was identical
+for 5,000 of 5,000 genes in both species.
 
 As an additional, fully independent check, a from-scratch re-implementation of the
 algorithm written without reference to `complex_py.py` (`independent_complex.py`)
